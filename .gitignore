@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 本地数据与密钥（不进仓库）
+backend/data/
+backend/.env
+backend/fonts/
+
+# 前端
+node_modules/
+frontend/dist/
+frontend/dist-verify/
+
+# 编辑器 / 本地工具
+.idea/
+.vscode/
+.history/
+.workbuddy-ai/
+*.log
+.DS_Store
+Thumbs.db
