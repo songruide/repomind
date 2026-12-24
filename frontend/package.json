@@ -2,6 +2,8 @@
   "name": "repomind-frontend",
   "private": true,
   "version": "0.1.0",
+  "author": "徐自立 (https://github.com/songruide)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

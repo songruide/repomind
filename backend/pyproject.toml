@@ -2,6 +2,7 @@
 name = "repomind-backend"
 version = "0.1.0"
 description = "RepoMind - 代码仓库理解 Agent 后端"
+authors = [{ name = "徐自立" }]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

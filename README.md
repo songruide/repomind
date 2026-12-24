@@ -2,7 +2,7 @@
 
 给一个 Git 仓库，用自然语言问「这个功能是怎么跑通的」，得到带 `文件:行号` 证据、可点击跳转、且经过校验的回答。
 
-> 从零实现的个人项目。设计文档见 [`docs/00-立项方案.md`](./docs/00-立项方案.md)。
+> 从零实现的个人项目，作者：徐自立（[@songruide](https://github.com/songruide)）。设计文档见 [`docs/00-立项方案.md`](./docs/00-立项方案.md)。
 
 ## 当前进度
 
@@ -104,3 +104,8 @@ repomind/
 `repos / files / symbols / edges / chunks / chunk_vecs / chunks_fts / conversations / messages / eval_runs / eval_items`
 
 行号统一 1-based 闭区间；向量以 float32 小端字节串存 `chunk_vecs.vec`。
+
+## 作者与许可
+
+- 作者：徐自立（GitHub：[@songruide](https://github.com/songruide)）
+- 许可：[MIT](./LICENSE)
