@@ -27,3 +27,26 @@ class FakeEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self._vec(text)
+
+
+class FakeLLM:
+    """按脚本返回固定内容的 LLM 客户端；脚本用完后重复最后一条。"""
+
+    configured = True
+
+    def __init__(self, responses: list[str]) -> None:
+        self.responses = list(responses)
+        self.calls = 0
+        self.messages_log: list[list[dict]] = []
+
+    def chat(self, messages: list[dict], **kwargs) -> "LLMResponse":
+        from app.core.llm import LLMResponse
+
+        self.messages_log.append(messages)
+        content = self.responses[min(self.calls, len(self.responses) - 1)]
+        self.calls += 1
+        return LLMResponse(
+            content=content,
+            usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+            latency_ms=1.0,
+        )

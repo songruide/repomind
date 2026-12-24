@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | M0 | 脚手架、数据模型、健康检查、前端骨架 | 已完成 |
 | M1 | 符号级索引 + 混合检索（BM25 / 向量 / RRF） | 已完成 |
-| M2 | Agent 问答 + 引用校验 | 待开始 |
+| M2 | Agent 问答 + 引用校验 + SSE 问答接口 | 已完成 |
 | M3 | 前端四页（问答 / 证据面板 / 概览 / 评测） | 待开始 |
 | M4 | 评测集与消融对比 | 待开始 |
 
@@ -43,6 +43,7 @@ uv run python -m app.cli index D:/path/to/repo --name my-repo   # 建立符号�
 uv run python -m app.cli repos                                  # 查看已索引仓库
 uv run python -m app.cli search "用户登录校验" --repo 1 -k 8     # 默认 hybrid，无 Embedding Key 自动降级 BM25
 uv run python -m app.cli search "split_until_fits" --repo 1 --strategy bm25 --path "backend/*" --lang python
+uv run python -m app.cli ask "引用校验器是怎么核验引用的？" --repo 1 --show-trace   # Agent 问答（需 LLM_API_KEY）
 ```
 
 - 向量检索需要 `backend/.env` 里的 `EMBEDDING_API_KEY`（默认 DashScope `text-embedding-v3`，任何 OpenAI 兼容 `/embeddings` 接口均可）；
@@ -57,6 +58,7 @@ uv run python -m app.cli search "split_until_fits" --repo 1 --strategy bm25 --pa
 | GET | `/api/v1/repos` / `/api/v1/repos/{id}` | 仓库列表 / 详情（含 stats） |
 | GET | `/api/v1/repos/{id}/progress` | SSE 索引进度 |
 | POST | `/api/v1/repos/{id}/search` | 检索：`query / k / strategy / path_glob / lang / kind` |
+| POST | `/api/v1/repos/{id}/chat` | 问答（SSE）：`conversation / step / citation_check / answer / done` 事件，自动落库会话 |
 | DELETE | `/api/v1/repos/{id}` | 删除仓库及其索引 |
 
 ### 前端（<http://localhost:39180>）
@@ -75,13 +77,14 @@ npm run dev
 repomind/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/          health、repos（创建/进度 SSE/检索）
-│   │   ├── core/            配置、Embedding 客户端
+│   │   ├── api/v1/          health、repos（创建/进度 SSE/检索）、chat（问答 SSE）
+│   │   ├── agent/           6 个只读工具、决策循环、引用校验器、提示词
+│   │   ├── core/            配置、LLM 客户端、Embedding 客户端
 │   │   ├── db/              SQLAlchemy 模型 + FTS5 建表
 │   │   ├── indexer/         walker / parser(tree-sitter) / chunker / pipeline
 │   │   ├── store/           FTS 预分词与读写、向量存取与内存索引
 │   │   ├── retrieval/       bm25 / vector / rrf / 统一入口
-│   │   └── cli.py           index / repos / search / delete
+│   │   └── cli.py           index / repos / search / ask / delete
 │   ├── tests/
 │   └── pyproject.toml
 ├── frontend/
@@ -91,7 +94,8 @@ repomind/
 │       └── api/
 ├── docs/
 │   ├── 00-立项方案.md
-│   └── 01-M1-索引与检索记录.md
+│   ├── 01-M1-索引与检索记录.md
+│   └── 02-M2-Agent与引用校验记录.md
 └── .gitignore
 ```
 

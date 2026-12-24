@@ -3,6 +3,7 @@
     uv run python -m app.cli index <本地路径或 Git URL> [--name 名称]
     uv run python -m app.cli repos
     uv run python -m app.cli search "<查询>" --repo <id> [--strategy hybrid] [-k 8]
+    uv run python -m app.cli ask "<问题>" --repo <id> [--show-trace]
     uv run python -m app.cli delete <id>
 """
 
@@ -14,6 +15,8 @@ import sys
 
 from sqlalchemy import select
 
+from app.agent.loop import AgentRunner
+from app.core.llm import LLMError, get_llm_client
 from app.db.base import SessionLocal, init_db
 from app.db.models import Repo
 from app.indexer.pipeline import index_repo
@@ -122,6 +125,50 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ask(args: argparse.Namespace) -> int:
+    init_db()
+    with SessionLocal() as db:
+        repo = db.get(Repo, args.repo)
+        if repo is None:
+            print(f"错误：仓库 #{args.repo} 不存在", file=sys.stderr)
+            return 2
+        if repo.status != "ready":
+            print(f"错误：仓库 #{args.repo} 当前状态为 {repo.status}，尚未就绪", file=sys.stderr)
+            return 2
+        llm = get_llm_client()
+        if not llm.configured:
+            print("错误：未配置 LLM_API_KEY（backend/.env）", file=sys.stderr)
+            return 2
+
+        def emit(ev: dict) -> None:
+            if ev.get("type") == "step" and args.show_trace:
+                label = ev.get("action", "?")
+                thought = ev.get("thought") or ""
+                print(f"  · 步骤 {ev.get('step')} → {label} ({ev.get('latency_ms', 0)} ms) {thought}")
+
+        runner = AgentRunner(db, repo, llm=llm, emit=emit)
+        try:
+            result = runner.run(args.question)
+        except LLMError as e:
+            print(f"\n错误：模型调用失败：{e}", file=sys.stderr)
+            return 1
+        except Exception as e:  # noqa: BLE001
+            print(f"\n错误：{e}", file=sys.stderr)
+            return 1
+
+        print("\n" + result.answer + "\n")
+        if result.citations:
+            print("引用：")
+            for c in result.citations:
+                mark = "✓" if c["verified"] else "✗"
+                extra = f" —— {c['reason']}" if c.get("reason") else ""
+                print(f"  {mark} {c['path']}:{c['start_line']}-{c['end_line']}{extra}")
+        if args.show_trace:
+            print(f"\n共 {result.steps} 步，证据 {result.evidence_count} 条，修复 {result.repaired}，未验证引用 {result.unverified_count}")
+            print("usage:", json.dumps(result.usage, ensure_ascii=False))
+    return 0
+
+
 def cmd_delete(args: argparse.Namespace) -> int:
     init_db()
     with SessionLocal() as db:
@@ -159,6 +206,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument("--lang", default=None, help="语言过滤：python/typescript/javascript/vue/markdown")
     p_search.add_argument("--kind", default=None, help="chunk 类型：symbol/module/window/doc")
     p_search.set_defaults(func=cmd_search)
+
+    p_ask = sub.add_parser("ask", help="向仓库提问（Agent 检索 + 引用校验）")
+    p_ask.add_argument("question", help="自然语言问题")
+    p_ask.add_argument("--repo", type=int, required=True, help="仓库 id")
+    p_ask.add_argument("--show-trace", action="store_true", help="打印 Agent 每一步调用的工具")
+    p_ask.set_defaults(func=cmd_ask)
 
     p_delete = sub.add_parser("delete", help="删除仓库及其索引")
     p_delete.add_argument("repo", type=int)

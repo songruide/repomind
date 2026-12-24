@@ -59,3 +59,11 @@ def resolve_source(source: str) -> tuple[Path, str | None]:
     if not path.is_dir():
         raise SourceError(f"本地路径不存在或不是目录：{raw}")
     return path, git_head(path)
+
+
+def local_repo_path(repo) -> Path:
+    """取仓库在本机的目录：本地路径直接返回；Git URL 返回浅克隆目录。"""
+    raw = str(repo.source).strip()
+    if re.match(r"^(https?://|git@)", raw):
+        return settings.data_dir / "clones" / _slugify(raw)
+    return Path(raw).expanduser().resolve()
