@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     # Agent 约束
     agent_max_steps: int = 8
 
+    # 索引约束
+    max_file_bytes: int = 300_000
+    chunk_max_lines: int = 120
+    embedding_batch_size: int = 10
+
     @property
     def sqlite_path(self) -> Path:
         return self.data_dir / "repomind.db"

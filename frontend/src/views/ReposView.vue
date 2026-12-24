@@ -65,7 +65,7 @@ onMounted(async () => {
       <h2>路线图</h2>
       <ul class="roadmap">
         <li class="done"><strong>M0</strong> 脚手架与数据模型 <span class="badge ok">已完成</span></li>
-        <li><strong>M1</strong> 符号级索引 + 混合检索</li>
+        <li class="done"><strong>M1</strong> 符号级索引 + 混合检索 <span class="badge ok">已完成</span></li>
         <li><strong>M2</strong> Agent 问答 + 引用校验</li>
         <li><strong>M3</strong> 前端四页（问答 / 证据面板 / 概览）</li>
         <li><strong>M4</strong> 评测集与消融对比</li>

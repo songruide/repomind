@@ -9,7 +9,7 @@
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | M0 | 脚手架、数据模型、健康检查、前端骨架 | 已完成 |
-| M1 | 符号级索引 + 混合检索 | 待开始 |
+| M1 | 符号级索引 + 混合检索（BM25 / 向量 / RRF） | 已完成 |
 | M2 | Agent 问答 + 引用校验 | 待开始 |
 | M3 | 前端四页（问答 / 证据面板 / 概览 / 评测） | 待开始 |
 | M4 | 评测集与消融对比 | 待开始 |
@@ -35,6 +35,30 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 39820
 - 接口文档：<http://127.0.0.1:39820/docs>
 - 测试：`uv run pytest -q`
 
+### 命令行（M1：索引与检索）
+
+```bash
+cd backend
+uv run python -m app.cli index D:/path/to/repo --name my-repo   # 建立符号级索引（本地路径或 Git URL）
+uv run python -m app.cli repos                                  # 查看已索引仓库
+uv run python -m app.cli search "用户登录校验" --repo 1 -k 8     # 默认 hybrid，无 Embedding Key 自动降级 BM25
+uv run python -m app.cli search "split_until_fits" --repo 1 --strategy bm25 --path "backend/*" --lang python
+```
+
+- 向量检索需要 `backend/.env` 里的 `EMBEDDING_API_KEY`（默认 DashScope `text-embedding-v3`，任何 OpenAI 兼容 `/embeddings` 接口均可）；
+- 未配置 Key 时 `hybrid` 自动降级为 BM25 并在结果里标注 `degraded: true`；
+- 索引支持 `.py / .ts / .tsx / .js / .jsx / .vue / .md`，自动跳过 `.gitignore` 与常见构建目录。
+
+### 接口（M1）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/v1/repos` | 创建仓库并后台索引（本地路径或 Git URL） |
+| GET | `/api/v1/repos` / `/api/v1/repos/{id}` | 仓库列表 / 详情（含 stats） |
+| GET | `/api/v1/repos/{id}/progress` | SSE 索引进度 |
+| POST | `/api/v1/repos/{id}/search` | 检索：`query / k / strategy / path_glob / lang / kind` |
+| DELETE | `/api/v1/repos/{id}` | 删除仓库及其索引 |
+
 ### 前端（<http://localhost:39180>）
 
 ```bash
@@ -51,9 +75,13 @@ npm run dev
 repomind/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/          健康检查（M1 起：repos / chat / graph / eval）
-│   │   ├── core/            配置（pydantic-settings）
-│   │   └── db/              SQLAlchemy 模型 + FTS5 建表
+│   │   ├── api/v1/          health、repos（创建/进度 SSE/检索）
+│   │   ├── core/            配置、Embedding 客户端
+│   │   ├── db/              SQLAlchemy 模型 + FTS5 建表
+│   │   ├── indexer/         walker / parser(tree-sitter) / chunker / pipeline
+│   │   ├── store/           FTS 预分词与读写、向量存取与内存索引
+│   │   ├── retrieval/       bm25 / vector / rrf / 统一入口
+│   │   └── cli.py           index / repos / search / delete
 │   ├── tests/
 │   └── pyproject.toml
 ├── frontend/
@@ -62,7 +90,8 @@ repomind/
 │       ├── router/
 │       └── api/
 ├── docs/
-│   └── 00-立项方案.md
+│   ├── 00-立项方案.md
+│   └── 01-M1-索引与检索记录.md
 └── .gitignore
 ```
 

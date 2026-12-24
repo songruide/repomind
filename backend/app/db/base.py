@@ -40,8 +40,8 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-# FTS5 虚表：trigram 分词器兼顾中文注释与英文标识符子串检索。
-# chunk_id / path / lang 不参与全文匹配，只作为过滤与回表字段。
+# FTS5 虚表：body 存「预分词」后的文本（中文按单字、英文标识符拆词），
+# 查询侧再用短语/词组构造 MATCH，见 app/store/fts.py。
 FTS_DDL = (
     """
     CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
@@ -49,7 +49,7 @@ FTS_DDL = (
         path UNINDEXED,
         lang UNINDEXED,
         body,
-        tokenize = 'trigram'
+        tokenize = 'unicode61 remove_diacritics 2'
     )
     """,
 )
